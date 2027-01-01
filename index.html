@@ -1285,6 +1285,30 @@ function applyCard(c){
   else if(c.kind==='surge'){P.bonusDmg+=.06;recalc();}
   else G.score+=750;
   renderChips();
+  function renderMeta(){
+    $('metaTokens').textContent=meta.tokens;
+    const el=$('metaUpgrades');el.innerHTML='';
+    for(const [key,upg] of Object.entries(META_UPGRADES)){
+        const lvl=meta.upgrades[key]||0;
+        const isMax=lvl>=upg.max;
+        const cost=isMax?0:upg.cost[lvl];
+        const canAfford=meta.tokens>=cost;
+        const btn=document.createElement('button');
+        btn.className='btn '+(isMax?'btn-ghost':(canAfford?'btn-primary':'btn-ghost'));
+        btn.style.opacity=(isMax||!canAfford)&&!isMax?'0.6':'1';
+        btn.innerHTML='<div style="flex:1;text-align:left"><div style="font-weight:800;font-size:14px">'+upg.name+' <span style="color:var(--acid);font-size:11px">Sv '+lvl+'/'+upg.max+'</span></div><div style="font-size:11px;color:var(--muted);margin-top:2px">'+upg.desc+'</div></div><div style="font-weight:800;color:'+(canAfford?'var(--amber)':'var(--muted))+'">'+(isMax?'MAKS':cost+' 🪙')+'</div>';
+        if(!isMax){
+            btn.onclick=()=>{
+                if(meta.tokens>=cost){
+                    meta.tokens-=cost;meta.upgrades[key]=lvl+1;saveMeta();
+                    renderMeta();AU.click();AU.levelup();
+                }
+            };
+        }
+        el.appendChild(btn);
+    }
+}
+
 }
 function pickCard(i){
   if(G.state!=='levelup'||!cardChoices[i])return;
@@ -1295,7 +1319,8 @@ function pickCard(i){
 }
 
 /* ============ DOM / HUD ============ */
-const OVS={menu:$('menu'),levelup:$('levelup'),pause:$('pause'),over:$('over'),win:$('win')};
+const OVS={menu:$('menu'),levelup:$('levelup'),pause:$('pause'),over:$('over'),win:$('win'),meta:$('meta')};
+
 function setState(s){
   G.state=s;document.body.dataset.state=s;
   for(const k in OVS)OVS[k].classList.toggle('on',k===s);
@@ -1736,6 +1761,8 @@ $('btnRetryO').addEventListener('click',()=>{AU.click();startGame();});
 $('btnMenuO').addEventListener('click',()=>{AU.click();toMenu();});
 $('btnRetryW').addEventListener('click',()=>{AU.click();startGame();});
 $('btnMenuW').addEventListener('click',()=>{AU.click();toMenu();});
+$('btnMeta').addEventListener('click',()=>{renderMeta();setState('meta');AU.click();});
+$('btnMetaClose').addEventListener('click',()=>{setState('menu');AU.click();});
 
 /* ============ PWA / iOS ============ */
 function makeIcon(size){
