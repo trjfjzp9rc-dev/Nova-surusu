@@ -780,6 +780,9 @@ function hitEnemy(e,dmg,dir,kb){
   const crit=Math.random()<P.crit;
   const d=dmg*P.dmg*(crit?1.8:1);
   e.hp-=d;e.flash=.09;
+              // YENİ: Her vuruşta mikro sarsıntı (tokluk hissi)
+            addShake(0.8);
+
   floater(e.x,e.y-e.r-4,Math.round(d),crit?'#ffb020':'#f2edff',crit?16:12);
   if(kb&&e.kb>0&&dir!==undefined){e.x+=Math.cos(dir)*kb*e.kb;e.y+=Math.sin(dir)*kb*e.kb;}
   AU.hit();
