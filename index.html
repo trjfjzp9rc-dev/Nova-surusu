@@ -339,6 +339,7 @@ body.touch .card-key,body.touch .kbd-hint{display:none}
       </div>
       <div id="diffDesc">Dengeli sürü • Standart skor</div>
       <button class="btn btn-primary" id="btnStart"><span data-ico="play"></span>SAVAŞI BAŞLAT</button>
+      <button class="btn btn-ghost" id="btnMeta" style="max-width:320px"><span data-ico="lvl"></span>NOVA MİRASI</button>
       <div class="best" id="bestChip"><span data-ico="trophy"></span><div><div class="bv" id="bestScore">0</div><div class="bm" id="bestMeta"></div></div></div>
       <div id="installCard">
         <span id="installIco"></span>
@@ -405,6 +406,17 @@ body.touch .card-key,body.touch .kbd-hint{display:none}
     <div class="btn-row"><button class="btn btn-ghost" id="btnMenuW"><span data-ico="home"></span>ANA MENÜ</button></div>
     <p class="sub2" style="margin:10px 0 0;font-size:12px">Zor modda skor ×1.5 — cesur musun?</p>
   </div>
+</div>
+
+<!-- NOVA MIRASI -->
+<div class="ov" id="meta" role="dialog" aria-modal="true">
+<div class="sheet scrollable">
+<h2>NOVA MİRASI</h2>
+<p class="sub2">Kalıcı yükseltmeler — her koşuda geçerli.</p>
+<div class="statgrid"><div class="stat gold"><div class="sl">JETON</div><div class="sv" id="metaTokens">0</div></div></div>
+<div id="metaUpgrades" style="display:flex;flex-direction:column;gap:8px"></div>
+<button class="btn btn-ghost" id="btnMetaClose" style="margin-top:14px"><span data-ico="home"></span>GERİ DÖN</button>
+</div>
 </div>
 
 <script>
@@ -695,16 +707,23 @@ const cam={x:0,y:0};
 let vt=0,last=0,ringId=0;
 const CAP_E=COARSE?110:200,CAP_P=REDUCED?220:(COARSE?320:600);
 let best=null;
+let meta={tokens:0,up:{hp:0,dash:0}};
+try{const m=JSON.parse(store.get('novaMetaM')||'null');if(m&&m.up)meta=m;}catch(e){}
+function saveMeta(){store.set('novaMetaM',JSON.stringify(meta));}
+const META_UP=[
+{id:'hp',name:'Sağlam Gövde',desc:'Başlangıç canı +15',max:3,cost:[10,25,50]},
+{id:'dash',name:'Hızlı İtki',desc:'Atılım bekleme −0.2 sn',max:3,cost:[15,30,60]}
+];
 try{best=JSON.parse(store.get('novaBestM')||'null')}catch(e){}
 const sd=store.get('novaDiffM');if(sd&&DIFFS[sd])G.diff=sd;
 
 function newPlayer(){return{x:WORLD/2,y:WORLD/2,r:16,hp:100,maxhp:100,speed:250,level:1,xp:0,xpNext:8,
   magnet:90,iframe:0,regen:0,armor:0,dmg:1,cd:1,xpMul:1,crit:.08,bonusDmg:0,
-  dashCD:0,dashT:0,dir:-Math.PI/2,mvx:0,mvy:-1,weapons:[{id:'bolt',lvl:1,t:.3}],passives:{}}}
+  dashCD:0,dashT:0,baseDashCd:2.2-0.2*(meta.up.dash||0),dir:-Math.PI/2,mvx:0,mvy:-1,weapons:[{id:'bolt',lvl:1,t:.3}],passives:{}}}
 function recalc(){
   const p=P.passives,D=DIFFS[G.diff];
   P.speed=250*(1+.08*(p.boots||0));
-  P.maxhp=100+25*(p.heart||0);
+  P.maxhp=100+25*(p.heart||0)+15*(meta.up.hp||0);
   P.magnet=90+35*(p.magnet||0);
   P.dmg=(1+.12*(p.power||0)+P.bonusDmg)*D.dmg;
   P.cd=Math.pow(.92,p.haste||0);
@@ -944,7 +963,7 @@ function inputVec(){
 }
 function tryDash(){
   if(G.state!=='play'||P.dashCD>0)return;
-  P.dashCD=2.2;P.dashT=.16;P.iframe=Math.max(P.iframe,.35);
+  P.dashCD=P.baseDashCd;P.dashT=.16;P.iframe=Math.max(P.iframe,.35);
   const v=inputVec();
   if(v.l>.1){P.mvx=v.x;P.mvy=v.y;}
   burst(P.x,P.y,'#28e6ff',12,150,.4,5);
@@ -1239,7 +1258,7 @@ function pickCard(i){
 }
 
 /* ============ DOM / HUD ============ */
-const OVS={menu:$('menu'),levelup:$('levelup'),pause:$('pause'),over:$('over'),win:$('win')};
+const OVS={menu:$('menu'),levelup:$('levelup'),pause:$('pause'),over:$('over'),win:$('win'),meta:$('meta')};
 function setState(s){
   G.state=s;document.body.dataset.state=s;
   for(const k in OVS)OVS[k].classList.toggle('on',k===s);
@@ -1268,6 +1287,19 @@ function renderPauseBuild(){
 function statHTML(ico,label,val,gold){
   return '<div class="stat'+(gold?' gold':'')+'"><div class="sl">'+icon(ico,12)+label+'</div><div class="sv">'+val+'</div></div>';
 }
+function renderMeta(){
+  $('metaTokens').textContent=meta.tokens;
+  const el=$('metaUpgrades');el.innerHTML='';
+  META_UP.forEach(u=>{
+    const lvl=meta.up[u.id]||0,mx=lvl>=u.max,cost=mx?0:u.cost[lvl],ok=meta.tokens>=cost;
+    const b=document.createElement('button');
+    b.className='btn '+(mx?'btn-ghost':(ok?'btn-primary':'btn-ghost'));
+    b.style.opacity=(!mx&&!ok)?'.55':'1';
+    b.innerHTML='<span style="flex:1;text-align:left"><b style="font-size:13.5px">'+u.name+'</b> <span style="color:var(--acid);font-size:11px">Sv '+lvl+'/'+u.max+'</span><br><span style="font-size:11px;color:var(--muted)">'+u.desc+'</span></span><b style="color:'+(ok&&!mx?'var(--amber)':'var(--muted)')+'">'+(mx?'MAKS':cost+' 🪙')+'</b>';
+    if(!mx)b.onclick=()=>{if(meta.tokens>=cost){meta.tokens-=cost;meta.up[u.id]=lvl+1;saveMeta();AU.click();AU.levelup();renderMeta();}};
+    el.appendChild(b);
+  });
+}
 let hudCache={};
 function setTxt(id,v){if(hudCache[id]!==v){hudCache[id]=v;$(id).textContent=v;}}
 function setW(id,v){v=Math.round(v);if(hudCache[id]!==v){hudCache[id]=v;$(id).style.width=v+'%';}}
@@ -1291,7 +1323,7 @@ function updateHUD(){
     }
   }else cw.classList.remove('on');
   if(G.boss)setW('bossFill',clamp(G.boss.hp/G.boss.maxhp*100,0,100));
-  const dp=Math.round(clamp((1-P.dashCD/2.2)*100,0,100));
+  const dp=Math.round(clamp((1-P.dashCD/(P.baseDashCd||2.2))*100,0,100));
   if(hudCache.dash!==dp){
     hudCache.dash=dp;
     $('dashBtn').style.background='conic-gradient(var(--cyan) '+dp+'%, rgba(40,230,255,.14) 0)';
@@ -1324,21 +1356,25 @@ function saveBest(){
   return rec;
 }
 function showOver(){
+  const earned=Math.max(1,G.wave*3+Math.floor(G.maxCombo/5));
+  meta.tokens+=earned;saveMeta();
   $('overRecord').classList.toggle('on',saveBest());
-  endStats($('overStats'));
+  endStats($('overStats'),statHTML('gem','JETON','+'+earned,true));
   setState('over');AU.duck(.3);
 }
 function showWin(){
   const bonus=Math.max(0,Math.round((600-G.time)*10));
   G.score+=bonus;
+  const earned=50+Math.floor(G.maxCombo/3);
+  meta.tokens+=earned;saveMeta();
   $('winRecord').classList.toggle('on',saveBest());
-  endStats($('winStats'),statHTML('trophy','ZAFER BONUSU','+'+fmt(bonus),true));
+  endStats($('winStats'),statHTML('trophy','ZAFER BONUSU','+'+fmt(bonus),true)+statHTML('gem','JETON','+'+earned,true));
   setState('win');AU.duck(.3);
 }
 
 /* ============ FLOW ============ */
 function resetRun(){
-  P=newPlayer();recalc();
+  P=newPlayer();recalc();P.hp=P.maxhp;
   enemies.length=0;bullets.length=0;ebullets.length=0;gems.length=0;pickups.length=0;
   parts.length=0;floaters.length=0;effects.length=0;
   G.time=0;G.score=0;G.kills=0;G.combo=0;G.comboT=0;G.maxCombo=0;G.shake=0;G.flash=0;
@@ -1664,6 +1700,8 @@ $('btnRetryO').addEventListener('click',()=>{AU.click();startGame();});
 $('btnMenuO').addEventListener('click',()=>{AU.click();toMenu();});
 $('btnRetryW').addEventListener('click',()=>{AU.click();startGame();});
 $('btnMenuW').addEventListener('click',()=>{AU.click();toMenu();});
+$('btnMeta').addEventListener('click',()=>{AU.click();renderMeta();setState('meta');});
+$('btnMetaClose').addEventListener('click',()=>{AU.click();setState('menu');});
 
 /* ============ PWA / iOS ============ */
 function makeIcon(size){
