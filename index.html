@@ -709,7 +709,7 @@ const cam={x:0,y:0};
 let vt=0,last=0,ringId=0;
 const CAP_E=COARSE?110:200,CAP_P=REDUCED?220:(COARSE?320:600);
 let best=null;
-            let meta={tokens:0,upgrades:{startHp:0,dashCd:0}};
+let meta={tokens:0,upgrades:{startHp:0,dashCd:0}};
 try{meta=JSON.parse(store.get('novaMetaM')||'{"tokens":0,"upgrades":{"startHp":0,"dashCd":0}}')}catch(e){}
 function saveMeta(){store.set('novaMetaM',JSON.stringify(meta));}
 const META_UPGRADES={
@@ -720,7 +720,14 @@ const META_UPGRADES={
 try{best=JSON.parse(store.get('novaBestM')||'null')}catch(e){}
 const sd=store.get('novaDiffM');if(sd&&DIFFS[sd])G.diff=sd;
 
-function newPlayer(){return{x:WORLD/2,y:WORLD/2,r:16,hp:100,maxhp:100,speed:250,level:1,xp:0,xpNext:8,
+function newPlayer(){
+    const hpBonus=(meta.upgrades.startHp||0)*15;
+    const dashBonus=(meta.upgrades.dashCd||0)*0.2;
+    return{x:WORLD/2,y:WORLD/2,r:16,hp:100+hpBonus,maxhp:100+hpBonus,speed:250,level:1,xp:0,xpNext:8,
+    magnet:90,iframe:0,regen:0,armor:0,dmg:1,cd:1,xpMul:1,crit:.08,bonusDmg:0,
+    dashCD:0,dashT:0,dir:-Math.PI/2,mvx:0,mvy:-1,baseDashCd:2.2-dashBonus,weapons:[{id:'bolt',lvl:1,t:.3}],passives:{}};
+}
+
   magnet:90,iframe:0,regen:0,armor:0,dmg:1,cd:1,xpMul:1,crit:.08,bonusDmg:0,
   dashCD:0,dashT:0,dir:-Math.PI/2,mvx:0,mvy:-1,weapons:[{id:'bolt',lvl:1,t:.3}],passives:{}}}
 function recalc(){
