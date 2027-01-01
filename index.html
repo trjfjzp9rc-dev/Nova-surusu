@@ -1595,23 +1595,44 @@ function updateBullets(dt){
   }
 }
 function updateEBullets(dt){
+  const pls=mpAllPlayers();
   for(let i=ebullets.length-1;i>=0;i--){
     const b=ebullets[i];b.t-=dt;b.x+=b.vx*dt;b.y+=b.vy*dt;
     let dead=b.t<=0||b.x<-40||b.x>WORLD+40||b.y<-40||b.y>WORLD+40;
-    if(!dead&&G.state==='play'&&dist2(b.x,b.y,P.x,P.y)<Math.pow(b.r+P.r,2)){damagePlayer(b.dmg);dead=true;}
+    if(!dead&&G.state==='play'){
+      for(let pi=0;pi<pls.length;pi++){
+        const pl=pls[pi].ref;
+        if(pl.downed)continue;
+        if(dist2(b.x,b.y,pl.x,pl.y)<Math.pow(b.r+pl.r,2)){
+          if(pls[pi].isHost)damagePlayer(b.dmg);
+          else if(pl.iframe<=0&&pl.dashT<=0){
+            const d=Math.max(1,b.dmg*DIFFS[G.diff].edmg-pl.armor);
+            pl.hp-=d;pl.iframe=.6;floater(pl.x,pl.y-22,'-'+Math.round(d),'#ff4d6d',13);
+            if(pl.hp<=0){pl.hp=0;pl.downed=true;pl.revT=0;showToast(pl.name+' DÜŞTÜ!','Yanında 2 sn durup kurtar!');}
+          }
+          dead=true;break;
+        }
+      }
+    }
     if(dead){ebullets[i]=ebullets[ebullets.length-1];ebullets.pop();}
   }
 }
 function updateGems(dt){
+  const pls=mpAllPlayers();
   for(let i=gems.length-1;i>=0;i--){
     const g=gems[i];g.t+=dt;
     g.x+=g.vx*dt;g.y+=g.vy*dt;g.vx*=Math.pow(.02,dt);g.vy*=Math.pow(.02,dt);
-    const d2=dist2(g.x,g.y,P.x,P.y);
-    if(g.vac||d2<P.magnet*P.magnet){
-      const d=Math.sqrt(d2)||1,pull=g.vac?980:(900*(1-d/P.magnet)+240);
-      g.x+=(P.x-g.x)/d*pull*dt;g.y+=(P.y-g.y)/d*pull*dt;
+    let tp=P,bestD2=(!P.downed)?dist2(g.x,g.y,P.x,P.y):Infinity;
+    for(let pi=1;pi<pls.length;pi++){
+      const pl=pls[pi].ref;if(pl.downed)continue;
+      const d2=dist2(g.x,g.y,pl.x,pl.y);
+      if(d2<bestD2){bestD2=d2;tp=pl;}
     }
-    if(d2<26*26&&G.state==='play'){
+    if(g.vac||bestD2<P.magnet*P.magnet){
+      const d=Math.sqrt(bestD2)||1,pull=g.vac?980:(900*(1-d/P.magnet)+240);
+      g.x+=(tp.x-g.x)/d*pull*dt;g.y+=(tp.y-g.y)/d*pull*dt;
+    }
+    if(bestD2<26*26&&G.state==='play'){
       addXP(g.val);G.score+=2;
       G.pickN=(vt-G.pickT<.6)?G.pickN+1:0;G.pickT=vt;
       AU.pickup(G.pickN);
@@ -1620,16 +1641,25 @@ function updateGems(dt){
   }
 }
 function updatePickups(dt){
+  const pls=mpAllPlayers();
   for(let i=pickups.length-1;i>=0;i--){
     const p=pickups[i];p.t+=dt;
-    if(dist2(p.x,p.y,P.x,P.y)<30*30&&G.state==='play'){
-      if(p.kind==='heart'){P.hp=Math.min(P.maxhp,P.hp+20);floater(P.x,P.y-30,'+20','#3dff9e',15);AU.pickup(6);}
-      else{
-        P.hp=Math.min(P.maxhp,P.hp+30);G.score+=500;G.pendingLevels++;
-        floater(P.x,P.y-30,'SANDIK AÇILDI!','#ffb020',16);AU.chest();buzz(25);
-        G.flash=.8;G.flashCol='#ffb020';
+    if(G.state!=='play')continue;
+    for(let pi=0;pi<pls.length;pi++){
+      const pl=pls[pi].ref;
+      if(pl.downed)continue;
+      if(dist2(p.x,p.y,pl.x,pl.y)<32*32){
+        if(p.kind==='heart'){
+          pl.hp=Math.min(pl.maxhp,pl.hp+20);
+          floater(pl.x,pl.y-30,'+20','#3dff9e',15);AU.pickup(6);
+        }else{
+          pl.hp=Math.min(pl.maxhp,pl.hp+30);G.score+=500;G.pendingLevels++;
+          floater(pl.x,pl.y-30,'SANDIK AÇILDI!','#ffb020',16);AU.chest();buzz(25);
+          G.flash=.8;G.flashCol='#ffb020';
+        }
+        pickups[i]=pickups[pickups.length-1];pickups.pop();
+        break;
       }
-      pickups[i]=pickups[pickups.length-1];pickups.pop();
     }
   }
 }
@@ -1683,21 +1713,30 @@ function updateNodes(dt){
     G.nodeT-=dt;
     if(G.nodeT<=0){G.nodeT=rand(16,22);spawnNode();}
   }
+  const pls=mpAllPlayers();
   for(let i=nodes.length-1;i>=0;i--){
     const nd=nodes[i];nd.t+=dt;
-    if(G.state==='play'&&dist2(nd.x,nd.y,P.x,P.y)<Math.pow(nd.r+P.r+6,2)){
-      if(nd.kind==='freeze'){
-        G.freezeT=4.5;
-        effects.push({kind:'ring',x:nd.x,y:nd.y,r:16,maxR:440,t:0,life:.6,color:'#28e6ff'});
-        floater(nd.x,nd.y-28,'DONDURULDU!','#28e6ff',16);AU.nova();addShake(4);
-      }else if(nd.kind==='vac'){
-        for(let j=0;j<gems.length;j++)gems[j].vac=true;
-        effects.push({kind:'ring',x:nd.x,y:nd.y,r:16,maxR:380,t:0,life:.55,color:'#a6ff3d'});
-        floater(nd.x,nd.y-28,'TÜM KIVILCIMLAR!','#a6ff3d',16);AU.chest();
-      }else{
-        detonateBarrel(nd);
+    if(G.state!=='play')continue;
+    for(let pi=0;pi<pls.length;pi++){
+      const pl=pls[pi].ref;
+      if(pl.downed)continue;
+      if(dist2(nd.x,nd.y,pl.x,pl.y)<Math.pow(nd.r+pl.r+6,2)){
+        if(nd.kind==='freeze'){
+          G.freezeT=4.5;
+          effects.push({kind:'ring',x:nd.x,y:nd.y,r:16,maxR:440,t:0,life:.6,color:'#28e6ff'});
+          MP.fxQueue.push({k:'ring',x:nd.x,y:nd.y,mr:440,c:'#28e6ff'});
+          floater(nd.x,nd.y-28,'DONDURULDU!','#28e6ff',16);AU.nova();addShake(4);
+        }else if(nd.kind==='vac'){
+          for(let j=0;j<gems.length;j++)gems[j].vac=true;
+          effects.push({kind:'ring',x:nd.x,y:nd.y,r:16,maxR:380,t:0,life:.55,color:'#a6ff3d'});
+          MP.fxQueue.push({k:'ring',x:nd.x,y:nd.y,mr:380,c:'#a6ff3d'});
+          floater(nd.x,nd.y-28,'TÜM KIVILCIMLAR!','#a6ff3d',16);AU.chest();
+        }else{
+          detonateBarrel(nd);
+        }
+        nodes.splice(i,1);
+        break;
       }
-      nodes.splice(i,1);
     }
   }
 }
