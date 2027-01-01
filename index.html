@@ -339,6 +339,8 @@ body.touch .card-key,body.touch .kbd-hint{display:none}
       </div>
       <div id="diffDesc">Dengeli sürü • Standart skor</div>
       <button class="btn btn-primary" id="btnStart"><span data-ico="play"></span>SAVAŞI BAŞLAT</button>
+      <button class="btn btn-ghost" id="btnMeta" style="max-width:320px;margin-top:8px"><span data-ico="lvl"></span>NOVA MİRASI</button>
+
       <div class="best" id="bestChip"><span data-ico="trophy"></span><div><div class="bv" id="bestScore">0</div><div class="bm" id="bestMeta"></div></div></div>
       <div id="installCard">
         <span id="installIco"></span>
@@ -405,6 +407,18 @@ body.touch .card-key,body.touch .kbd-hint{display:none}
     <div class="btn-row"><button class="btn btn-ghost" id="btnMenuW"><span data-ico="home"></span>ANA MENÜ</button></div>
     <p class="sub2" style="margin:10px 0 0;font-size:12px">Zor modda skor ×1.5 — cesur musun?</p>
   </div>
+</div>
+<!-- NOVA MİRASI (META PROGRESSION) -->
+<div class="ov" id="meta" role="dialog" aria-modal="true">
+<div class="sheet scrollable">
+    <h2>NOVA MİRASI</h2>
+    <p class="sub2">Kalıcı yükseltmeler ile bir sonraki koşuya daha güçlü başla.</p>
+    <div class="statgrid" style="margin-bottom:16px">
+        <div class="stat gold"><div class="sl">TOPLAM JETON</div><div class="sv" id="metaTokens">0</div></div>
+    </div>
+    <div id="metaUpgrades" style="display:flex;flex-direction:column;gap:8px;"></div>
+    <button class="btn btn-ghost" id="btnMetaClose" style="margin-top:16px"><span data-ico="home"></span>GERİ DÖN</button>
+</div>
 </div>
 
 <script>
