@@ -784,8 +784,7 @@ if(e.dead)return;
 const crit=Math.random()<P.crit;
 const d=dmg*P.dmg*(crit?1.8:1);
 e.hp-=d;e.flash=.09;
-// YENİ: Her vuruşta mikro sarsıntı (tokluk hissi)
-addShake(0.8);
+addShake(0.8); // YENİ: Her vuruşta mikro sarsıntı
 floater(e.x,e.y-e.r-4,Math.round(d),crit?'#ffb020':'#f2edff',crit?16:12);
 if(kb&&e.kb>0&&dir!==undefined){e.x+=Math.cos(dir)*kb*e.kb;e.y+=Math.sin(dir)*kb*e.kb;}
 AU.hit();
@@ -801,13 +800,9 @@ G.kills++;G.combo++;G.comboT=2.5;if(G.combo>G.maxCombo)G.maxCombo=G.combo;
 G.score+=e.score*(1+G.combo*.02)*DIFFS[G.diff].score;
 burst(e.x,e.y,e.color,e.r>20?22:10,e.r>20?250:160,.6,e.r*.35);
 AU.die(e.r>20);
-// YENİ: Düşman boyutuna göre sarsıntı ve hit-stop (yavaşlatma)
-if(e.r > 20) {
-addShake(4.5);
-G.slowmo = 0.15; // 150ms'lik mikro donma (klasik hit-stop)
-} else {
-addShake(1.5);
-}
+// YENİ: Düşman boyutuna göre sarsıntı ve hit-stop
+if(e.r > 20) { addShake(4.5); G.slowmo = 0.15; } 
+else { addShake(1.5); }
 if(e.type==='boss'){bossDown(e);return;}
 if(e.type==='elite'){
 pickups.push({kind:'chest',x:e.x,y:e.y,t:0});
@@ -968,7 +963,7 @@ const v=inputVec();
 if(v.l>.1){P.mvx=v.x;P.mvy=v.y;P.dir=Math.atan2(v.y,v.x);}
 if(P.dashT>0){
 P.dashT-=dt;
-// YENİ: Gelişmiş, çift katmanlı Dash İzi (Dış neon + İç parlak beyaz)
+// YENİ: Gelişmiş, çift katmanlı Dash İzi
 if(parts.length<CAP_P) {
 parts.push({x:P.x+rand(-4,4), y:P.y+rand(-4,4), vx:rand(-30,30), vy:rand(-30,30), t:0, life:0.4, size:rand(10,18), color:'#28e6ff'});
 parts.push({x:P.x+rand(-4,4), y:P.y+rand(-4,4), vx:rand(-20,20), vy:rand(-20,20), t:0, life:0.25, size:rand(6,12), color:'#ffffff'});
@@ -976,7 +971,7 @@ parts.push({x:P.x+rand(-4,4), y:P.y+rand(-4,4), vx:rand(-20,20), vy:rand(-20,20)
 P.x+=P.mvx*900*dt;P.y+=P.mvy*900*dt;
 }else{
 P.x+=v.x*P.speed*dt;P.y+=v.y*P.speed*dt;
-// YENİ: Yüksek hızda (koşarken) hafif motor izi
+// YENİ: Yüksek hızda hafif motor izi
 if(v.l > 0.7 && Math.random() < 0.3 && parts.length < CAP_P) {
 parts.push({x:P.x+rand(-6,6), y:P.y+rand(-6,6), vx:-P.mvx*40, vy:-P.mvy*40, t:0, life:0.25, size:rand(4,8), color:'rgba(40,230,255,0.6)'});
 }
@@ -1207,4 +1202,7 @@ function cardMeta(c){
 if(c.kind==='w'){
 const d=WDEFS[c.id],rar=(c.lvl===1||c.lvl>=4)?'e':'r';
 return{rar:rar,rarTxt:rar==='e'?'DESTANSI':'NADİR',ico:d.ico,name:d.name,
-lvl:c.lvl===1?'YENİ Sİ
+lvl:c.lvl===1?'YENİ SİLAH!':'Sv '+c.lvl,isNew:c.lvl===1,desc:d.desc,meta:d.meta(c.lvl)};
+}
+if(c.kind==='p'){
+const d=PDEFS[c.id],ra
