@@ -709,6 +709,14 @@ const cam={x:0,y:0};
 let vt=0,last=0,ringId=0;
 const CAP_E=COARSE?110:200,CAP_P=REDUCED?220:(COARSE?320:600);
 let best=null;
+            let meta={tokens:0,upgrades:{startHp:0,dashCd:0}};
+try{meta=JSON.parse(store.get('novaMetaM')||'{"tokens":0,"upgrades":{"startHp":0,"dashCd":0}}')}catch(e){}
+function saveMeta(){store.set('novaMetaM',JSON.stringify(meta));}
+const META_UPGRADES={
+    startHp:{name:"Sağlam Gövde",desc:"Başlangıç canı +15",max:3,cost:[10,25,50]},
+    dashCd:{name:"Hızlı İtki",desc:"Atılım bekleme süresi -%10",max:3,cost:[15,30,60]}
+};
+
 try{best=JSON.parse(store.get('novaBestM')||'null')}catch(e){}
 const sd=store.get('novaDiffM');if(sd&&DIFFS[sd])G.diff=sd;
 
