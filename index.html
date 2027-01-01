@@ -966,7 +966,23 @@ function updatePlayer(dt){
   if(v.l>.1){P.mvx=v.x;P.mvy=v.y;P.dir=Math.atan2(v.y,v.x);}
   if(P.dashT>0){
     P.dashT-=dt;
-    if(parts.length<CAP_P)parts.push({x:P.x,y:P.y,vx:0,vy:0,t:0,life:.3,size:14,color:'#28e6ff'});
+            if(P.dashT>0){
+                P.dashT-=dt;
+                // YENİ: Gelişmiş, çift katmanlı Dash İzi (Dış neon + İç parlak beyaz)
+                if(parts.length<CAP_P) {
+                    parts.push({x:P.x+rand(-4,4), y:P.y+rand(-4,4), vx:rand(-30,30), vy:rand(-30,30), t:0, life:0.4, size:rand(10,18), color:'#28e6ff'});
+                    parts.push({x:P.x+rand(-4,4), y:P.y+rand(-4,4), vx:rand(-20,20), vy:rand(-20,20), t:0, life:0.25, size:rand(6,12), color:'#ffffff'});
+                }
+                P.x+=P.mvx*900*dt;P.y+=P.mvy*900*dt;
+            }else{
+                P.x+=v.x*P.speed*dt;P.y+=v.y*P.speed*dt;
+                
+                // YENİ: Yüksek hızda (koşarken) hafif motor izi
+                if(v.l > 0.7 && Math.random() < 0.3 && parts.length < CAP_P) {
+                    parts.push({x:P.x+rand(-6,6), y:P.y+rand(-6,6), vx:-P.mvx*40, vy:-P.mvy*40, t:0, life:0.25, size:rand(4,8), color:'rgba(40,230,255,0.6)'});
+                }
+            }
+
     P.x+=P.mvx*900*dt;P.y+=P.mvy*900*dt;
   }else{
     P.x+=v.x*P.speed*dt;P.y+=v.y*P.speed*dt;
