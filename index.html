@@ -717,6 +717,7 @@ const META_UPGRADES={
     dashCd:{name:"Hızlı İtki",desc:"Atılım bekleme süresi -%10",max:3,cost:[15,30,60]}
 };
 
+
 try{best=JSON.parse(store.get('novaBestM')||'null')}catch(e){}
 const sd=store.get('novaDiffM');if(sd&&DIFFS[sd])G.diff=sd;
 
