@@ -1392,6 +1392,15 @@ function showOver(){
   setState('over');AU.duck(.3);
 }
 function showWin(){
+    const bonus=Math.max(0,Math.round((600-G.time)*10));
+    G.score+=bonus;
+    const earned=Math.max(5, 50 + Math.floor(G.maxCombo/3));
+    meta.tokens+=earned; saveMeta();
+    $('winRecord').classList.toggle('on',saveBest());
+    endStats($('winStats'),statHTML('trophy','ZAFER BONUSU','+'+fmt(bonus),true) + statHTML('gem','KAZANILAN JETON','+'+earned,true));
+    setState('win');AU.duck(.3);
+}
+
   const bonus=Math.max(0,Math.round((600-G.time)*10));
   G.score+=bonus;
   $('winRecord').classList.toggle('on',saveBest());
