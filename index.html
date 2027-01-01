@@ -1380,6 +1380,13 @@ function saveBest(){
   return rec;
 }
 function showOver(){
+    const earned=Math.max(1, (G.wave>=10?50:G.wave*3) + Math.floor(G.maxCombo/5));
+    meta.tokens+=earned; saveMeta();
+    $('overRecord').classList.toggle('on',saveBest());
+    endStats($('overStats'), statHTML('gem','KAZANILAN JETON','+'+earned,true));
+    setState('over');AU.duck(.3);
+}
+
   $('overRecord').classList.toggle('on',saveBest());
   endStats($('overStats'));
   setState('over');AU.duck(.3);
