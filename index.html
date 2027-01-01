@@ -798,6 +798,14 @@ function killEnemy(e){
   G.score+=e.score*(1+G.combo*.02)*DIFFS[G.diff].score;
   burst(e.x,e.y,e.color,e.r>20?22:10,e.r>20?250:160,.6,e.r*.35);
   AU.die(e.r>20);
+              // YENİ: Düşman boyutuna göre sarsıntı ve hit-stop (yavaşlatma)
+            if(e.r > 20) {
+                addShake(4.5);
+                G.slowmo = 0.15; // 150ms'lik mikro donma (klasik hit-stop)
+            } else {
+                addShake(1.5);
+            }
+
   if(e.type==='boss'){bossDown(e);return;}
   if(e.type==='elite'){
     pickups.push({kind:'chest',x:e.x,y:e.y,t:0});
